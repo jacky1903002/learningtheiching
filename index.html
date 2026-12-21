@@ -1194,8 +1194,10 @@
       document.getElementById("lastSavedText").textContent = formatTimestamp(nowIso);
       try {
         await update(ref(db, `users/${state.user.uid}`), payload);
+        return true;
       } catch (err) {
         console.error("Firebase 儲存失敗：", err);
+        return false;
       }
     }
 
@@ -1298,13 +1300,20 @@
       appShell.style.display = "block";
 
       watchConnection();
-      await Promise.all([
-        loadIChingDatabase(),
-        syncStreakOnLogin(user.uid, realName, user.email)
-      ]);
-
-      document.getElementById("userGreeting").textContent = `${state.userData.realName}｜${user.email}`;
+      await loadIChingDatabase();
+      document.getElementById("userGreeting").textContent = `${realName}｜${user.email}`;
       renderAllViews();
+      // 使用者資料同步不擋畫面：失敗只提示，不讓整頁空白
+      syncStreakOnLogin(user.uid, realName, user.email)
+        .then(() => {
+          document.getElementById("userGreeting").textContent = `${state.userData.realName}｜${user.email}`;
+          if (document.getElementById("page-badges").classList.contains("active")) renderBadges();
+          if (document.getElementById("page-matrix").classList.contains("active")) renderWorkbench();
+        })
+        .catch(err => {
+          console.error("使用者資料同步失敗：", err);
+          document.getElementById("lastSavedText").textContent = "雲端同步失敗（請檢查資料庫權限）";
+        });
     });
 
     // ======================================================================
@@ -1708,8 +1717,8 @@
       const saveCurrentNote = async () => {
         status.textContent = "儲存中…";
         const notes = { ...(state.userData.notes || {}), [h.binary]: area.value };
-        await saveUserData({ notes });
-        status.textContent = "已同步至雲端 ✓";
+        const ok = await saveUserData({ notes });
+        status.textContent = ok ? "已同步至雲端 ✓" : "同步失敗（請檢查資料庫權限）";
       };
 
       document.getElementById("saveNoteBtn").addEventListener("click", saveCurrentNote);
