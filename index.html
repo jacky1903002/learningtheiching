@@ -4,11 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>易經研習系統｜當代東方極簡 × 64卦研究型儀表板</title>
+  <meta name="description" content="易經研習系統：64卦卦辭、彖傳、象傳、六爻白話、測驗與雲端研習筆記。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%232F5D50'/%3E%3Ctext x='50' y='70' font-size='58' text-anchor='middle' fill='%23F6F3EC'%3E%E6%98%93%3C/text%3E%3C/svg%3E" />
 
   <!-- 字體：宋體/明朝體 (古文) + 黑體 (UI) + 等寬字體 (卦序/時間戳) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://learningtheiching-default-rtdb.firebaseio.com" crossorigin />
+  <link rel="preload" href="iching.json" as="fetch" type="application/json" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Noto+Sans+TC:wght@400;600&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
 
   <style>
     /* ==========================================================================
@@ -905,7 +910,6 @@
        ====================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
     import {
       getAuth,
       onAuthStateChanged,
@@ -936,12 +940,11 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    try { getAnalytics(app); } catch (_) {}
     const auth = getAuth(app);
     const db = getDatabase(app);
 
     // 7. GitHub iching.json 原始檔網址
-    const ICHING_JSON_URL = "https://raw.githubusercontent.com/jacky1903002/learningtheiching/main/iching.json";
+    const ICHING_JSON_URL = "iching.json";
 
     // 八經卦定義（初爻至上爻 3 位元）
     const TRIGRAMS = [
@@ -1089,11 +1092,24 @@
       let arr = [];
       if (Array.isArray(rawData)) arr = rawData;
       else if (rawData && typeof rawData === "object") {
-        arr = Array.isArray(rawData.hexagrams) ? rawData.hexagrams : Object.values(rawData);
+        if (Array.isArray(rawData.hexagrams)) arr = rawData.hexagrams;
+        else if (rawData.hexagrams && typeof rawData.hexagrams === "object") arr = Object.values(rawData.hexagrams);
+        else arr = Object.values(rawData);
       }
 
+      const trigramName = v => {
+        const key = String(v || "").replace(/[^01]/g, "");
+        return key.length === 3 && TRIGRAM_MAP[key] ? TRIGRAM_MAP[key].name : (v || "");
+      };
+
       const normalized = arr.map((item, idx) => {
-        const binary = String(item.binary || item.bin || "").replace(/[^01]/g, "");
+        if (!item || typeof item !== "object") return null;
+        let binary = String(item.binary || item.bin || "").replace(/[^01]/g, "");
+        if (binary.length !== 6) {
+          const lowerBits = String(item.lowerTrigram || "").replace(/[^01]/g, "");
+          const upperBits = String(item.upperTrigram || "").replace(/[^01]/g, "");
+          if (lowerBits.length === 3 && upperBits.length === 3) binary = lowerBits + upperBits;
+        }
         if (binary.length !== 6) return null;
         const number = Number(item.number || item.id || item.no || idx + 1);
         const lower = TRIGRAM_MAP[binary.slice(0, 3)] || { name: "?", nature: "" };
@@ -1102,15 +1118,16 @@
         return {
           number,
           binary,
-          name: item.name || item.title || item.guaName || `第${number}卦`,
-          palace: item.palace || item.gong || upper.name,
-          upperTrigram: item.upperTrigram || upper.name,
-          lowerTrigram: item.lowerTrigram || lower.name,
+          name: item.fullName || item.name || item.title || item.guaName || `第${number}卦`,
+          palace: String(item.palace || item.gong || upper.name).replace(/宮$/, ""),
+          upperTrigram: trigramName(item.upperTrigram) || upper.name,
+          lowerTrigram: trigramName(item.lowerTrigram) || lower.name,
           guaCi: item.guaCi || item.judgment || item.text || "（請於 iching.json 補齊卦辭）",
           tuan: item.tuan || item.tuanZhuan || item.tuanCi || "—",
-          xiang: item.xiang || item.xiangZhuan || item.daXiang || "—",
-          vernacular: item.vernacular || item.explanation || item.translation || item.meaning || "—",
-          lines: Array.isArray(item.lines) ? item.lines : (Array.isArray(item.yao) ? item.yao : [])
+          xiang: item.image || item.xiang || item.xiangZhuan || item.daXiang || "—",
+          vernacular: item.judgmentModern || item.vernacular || item.explanation || item.translation || item.meaning || "—",
+          lines: Array.isArray(item.lines) ? item.lines : (Array.isArray(item.yao) ? item.yao : []),
+          extraLine: item.extraLine || null
         };
       }).filter(Boolean);
 
@@ -1126,7 +1143,8 @@
               guaCi: `${name}（${upper.nature}${lower.nature}）：資料將自動與您的 iching.json 同步。`,
               tuan: "—", xiang: `${upper.nature}與${lower.nature}相合，君子以觀象玩辭。`,
               vernacular: `下卦為${lower.name}（${lower.nature}），上卦為${upper.name}（${upper.nature}）。`,
-              lines: ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"].map(l => `${l}：待補齊爻辭`)
+              lines: ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"].map(l => `${l}：待補齊爻辭`),
+              extraLine: null
             });
           }
         });
@@ -1137,7 +1155,7 @@
 
     async function loadIChingDatabase() {
       try {
-        const res = await fetch(ICHING_JSON_URL, { cache: "no-store" });
+        const res = await fetch(ICHING_JSON_URL);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         state.hexagrams = normalizeHexList(json);
@@ -1280,8 +1298,10 @@
       appShell.style.display = "block";
 
       watchConnection();
-      await loadIChingDatabase();
-      await syncStreakOnLogin(user.uid, realName, user.email);
+      await Promise.all([
+        loadIChingDatabase(),
+        syncStreakOnLogin(user.uid, realName, user.email)
+      ]);
 
       document.getElementById("userGreeting").textContent = `${state.userData.realName}｜${user.email}`;
       renderAllViews();
@@ -1290,9 +1310,15 @@
     // ======================================================================
     // 頁面切換與主題切換
     // ======================================================================
+    const renderedPages = new Set();
     function switchPage(pageId) {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === pageId));
       document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === `page-${pageId}`));
+      if (!state.hexagrams.length) return;
+      if (pageId === "badges") renderBadges();
+      else if (pageId === "overview" && !renderedPages.has("overview")) renderOverview();
+      else if (pageId === "matrix") renderMatrixSection();
+      renderedPages.add(pageId);
     }
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => switchPage(btn.dataset.page));
@@ -1317,9 +1343,11 @@
         const lineText = typeof h.lines[i] === "string"
           ? h.lines[i]
           : (h.lines[i]?.text || h.lines[i]?.ci || `（${bit === "1" ? "陽爻 ⚊" : "陰爻 ⚋"}）`);
+        const lineModern = typeof h.lines[i] === "object" && h.lines[i]?.modern
+          ? `<div class="muted" style="font-size:0.85rem;margin-top:2px;">${h.lines[i].modern}</div>` : "";
         return `<div class="yao-item">
           <div class="mono" style="font-size:0.82rem;"><strong>${label}</strong><br><span class="muted">${bit === "1" ? "陽 (1)" : "陰 (0)"}</span></div>
-          <div class="serif">${lineText}</div>
+          <div class="serif">${lineText}${lineModern}</div>
         </div>`;
       }).join("");
 
@@ -1639,9 +1667,11 @@
         const lineText = typeof h.lines[i] === "string"
           ? h.lines[i]
           : (h.lines[i]?.text || h.lines[i]?.ci || `（${bit === "1" ? "陽爻" : "陰爻"}）`);
+        const lineModern = typeof h.lines[i] === "object" && h.lines[i]?.modern
+          ? `<div class="muted" style="font-size:0.85rem;margin-top:2px;">${h.lines[i].modern}</div>` : "";
         return `<div class="yao-item ${isMoving ? "is-moving" : ""}">
           <div class="mono" style="font-size:0.8rem;"><strong>${label}</strong>${isMoving ? '<br><span class="cinnabar">動爻</span>' : ""}</div>
-          <div class="serif">${lineText}</div>
+          <div class="serif">${lineText}${lineModern}</div>
         </div>`;
       }).join("");
 
@@ -1665,7 +1695,7 @@
 
         <div>
           <div class="text-label" style="margin-bottom:8px;">個人研習筆記（${h.name}）</div>
-          <textarea id="workbenchNoteArea" class="note-area" placeholder="在此記錄您對此卦的體悟、占例或讀書心得，輸入後點擊儲存即刻同步至 Firebase…">${savedNote}</textarea>
+          <textarea id="workbenchNoteArea" class="note-area" placeholder="在此記錄您對此卦的體悟、占例或讀書心得，輸入後點擊儲存即刻同步至 Firebase…">${String(savedNote).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</textarea>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
             <span id="noteStatus" class="muted" style="font-size:0.8rem;">即時雲端同步</span>
             <button id="saveNoteBtn" class="btn btn-primary btn-sm">立即儲存筆記</button>
@@ -1708,10 +1738,9 @@
     });
 
     function renderAllViews() {
+      renderedPages.clear();
       renderStudy();
-      renderBadges();
-      renderOverview();
-      renderMatrixSection();
+      renderedPages.add("study");
     }
   </script>
 </body>
