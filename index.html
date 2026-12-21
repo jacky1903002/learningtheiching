@@ -1,72 +1,1718 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>易經學習系統</title><style>
-:root{--bg:#F6F3EC;--ink:#1E2022;--green:#2F5D50;--red:#A63A2B;--card:#fffdf8;--line:#d8d2c4}
-body.dark{--bg:#141619;--ink:#eee8da;--card:#1d2024;--line:#3a3f45}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",sans-serif}
-header{padding:20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
-h1,h2,.serif{font-family:"Noto Serif TC",serif} nav button,button{background:var(--green);color:#fff;border:0;padding:10px 16px;border-radius:999px;cursor:pointer;margin:4px}
-button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)} main{max-width:1100px;margin:auto;padding:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}
-input,textarea{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin:4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.hex{text-align:center;cursor:pointer}
-.yao{height:10px;margin:6px auto;width:110px}.yang{background:var(--ink)}.yin{display:flex;gap:18px}.yin i{flex:1;background:var(--ink)}
-.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:8px 12px;margin:5px;opacity:.35}.badge.on{opacity:1;background:#f3d98b;color:#222}
-small{opacity:.75}.red{color:var(--red)} .hidden{display:none}
-</style></head><body>
-<header><div><h1>易經學習系統</h1><small id="conn">連線：檢查中</small> · <small id="saved">上次儲存：—</small></div>
-<div><span id="user"></span><button class="alt" onclick="document.body.classList.toggle('dark')">日夜切換</button><button id="logout" class="hidden">登出</button></div></header>
-<main>
-<section id="login" class="card"><h2>登入</h2><p>使用已註冊 Firebase 電子郵件帳號；真實姓名將顯示並儲存。</p>
-<input id="name" placeholder="真實姓名"><input id="email" type="email" placeholder="電子郵件"><input id="pw" type="password" placeholder="密碼">
-<button id="loginBtn">登入</button><p id="msg" class="red"></p></section>
-<section id="app" class="hidden"><nav>
-<button data-p="learn">易經學習</button><button data-p="quiz">測驗</button><button data-p="badges">徽章</button><button data-p="all">易經總覽</button></nav>
-<div id="learn" class="page card"></div><div id="quiz" class="page card hidden"></div>
-<div id="badges" class="page card hidden"></div>
-<div id="all" class="page card hidden"><h2>六十四卦總覽</h2><input id="q" placeholder="搜尋卦名／binary／關鍵字"><div id="grid" class="grid"></div><div id="detail"></div></div>
-</section></main>
-<script>const ICHING=[{"id": 1, "name": "乾", "upper": "乾", "lower": "乾", "binary": "111111", "meaning": "剛健進取", "judgment": "乾卦：剛健進取。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 2, "name": "坤", "upper": "坤", "lower": "坤", "binary": "000000", "meaning": "柔順承載", "judgment": "坤卦：柔順承載。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 3, "name": "屯", "upper": "坎", "lower": "震", "binary": "100010", "meaning": "初生艱難", "judgment": "屯卦：初生艱難。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 4, "name": "蒙", "upper": "艮", "lower": "坎", "binary": "010001", "meaning": "啟蒙求教", "judgment": "蒙卦：啟蒙求教。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 5, "name": "需", "upper": "坎", "lower": "乾", "binary": "111010", "meaning": "等待蓄勢", "judgment": "需卦：等待蓄勢。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 6, "name": "訟", "upper": "乾", "lower": "坎", "binary": "010111", "meaning": "爭訟慎辨", "judgment": "訟卦：爭訟慎辨。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 7, "name": "師", "upper": "坤", "lower": "坎", "binary": "010000", "meaning": "統眾紀律", "judgment": "師卦：統眾紀律。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 8, "name": "比", "upper": "坎", "lower": "坤", "binary": "000010", "meaning": "親比依附", "judgment": "比卦：親比依附。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 9, "name": "小畜", "upper": "巽", "lower": "乾", "binary": "111011", "meaning": "小有積蓄", "judgment": "小畜卦：小有積蓄。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 10, "name": "履", "upper": "乾", "lower": "兌", "binary": "110111", "meaning": "循禮而行", "judgment": "履卦：循禮而行。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 11, "name": "泰", "upper": "坤", "lower": "乾", "binary": "111000", "meaning": "通泰亨達", "judgment": "泰卦：通泰亨達。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 12, "name": "否", "upper": "乾", "lower": "坤", "binary": "000111", "meaning": "閉塞不通", "judgment": "否卦：閉塞不通。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 13, "name": "同人", "upper": "乾", "lower": "離", "binary": "101111", "meaning": "和同於人", "judgment": "同人卦：和同於人。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 14, "name": "大有", "upper": "離", "lower": "乾", "binary": "111101", "meaning": "富有光明", "judgment": "大有卦：富有光明。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 15, "name": "謙", "upper": "坤", "lower": "艮", "binary": "001000", "meaning": "謙遜受益", "judgment": "謙卦：謙遜受益。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 16, "name": "豫", "upper": "震", "lower": "坤", "binary": "000100", "meaning": "順勢而動", "judgment": "豫卦：順勢而動。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 17, "name": "隨", "upper": "兌", "lower": "震", "binary": "100110", "meaning": "隨順時勢", "judgment": "隨卦：隨順時勢。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 18, "name": "蠱", "upper": "艮", "lower": "巽", "binary": "011001", "meaning": "整治積弊", "judgment": "蠱卦：整治積弊。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 19, "name": "臨", "upper": "坤", "lower": "兌", "binary": "110000", "meaning": "臨近督導", "judgment": "臨卦：臨近督導。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 20, "name": "觀", "upper": "巽", "lower": "坤", "binary": "000011", "meaning": "觀察省思", "judgment": "觀卦：觀察省思。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 21, "name": "噬嗑", "upper": "離", "lower": "震", "binary": "100101", "meaning": "咬合決斷", "judgment": "噬嗑卦：咬合決斷。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 22, "name": "賁", "upper": "艮", "lower": "離", "binary": "101001", "meaning": "文飾美化", "judgment": "賁卦：文飾美化。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 23, "name": "剝", "upper": "艮", "lower": "坤", "binary": "000001", "meaning": "剝落衰退", "judgment": "剝卦：剝落衰退。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 24, "name": "復", "upper": "坤", "lower": "震", "binary": "100000", "meaning": "回復生機", "judgment": "復卦：回復生機。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 25, "name": "無妄", "upper": "乾", "lower": "震", "binary": "100111", "meaning": "真誠無妄", "judgment": "無妄卦：真誠無妄。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 26, "name": "大畜", "upper": "艮", "lower": "乾", "binary": "111001", "meaning": "大有積蓄", "judgment": "大畜卦：大有積蓄。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 27, "name": "頤", "upper": "艮", "lower": "震", "binary": "100001", "meaning": "頤養正道", "judgment": "頤卦：頤養正道。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 28, "name": "大過", "upper": "兌", "lower": "巽", "binary": "011110", "meaning": "過度負荷", "judgment": "大過卦：過度負荷。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 29, "name": "坎", "upper": "坎", "lower": "坎", "binary": "010010", "meaning": "重險習坎", "judgment": "坎卦：重險習坎。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 30, "name": "離", "upper": "離", "lower": "離", "binary": "101101", "meaning": "光明依附", "judgment": "離卦：光明依附。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 31, "name": "咸", "upper": "兌", "lower": "艮", "binary": "001110", "meaning": "感應相通", "judgment": "咸卦：感應相通。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 32, "name": "恆", "upper": "震", "lower": "巽", "binary": "011100", "meaning": "恆久守正", "judgment": "恆卦：恆久守正。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 33, "name": "遯", "upper": "乾", "lower": "艮", "binary": "001111", "meaning": "退避保全", "judgment": "遯卦：退避保全。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 34, "name": "大壯", "upper": "震", "lower": "乾", "binary": "111100", "meaning": "壯盛守禮", "judgment": "大壯卦：壯盛守禮。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 35, "name": "晉", "upper": "離", "lower": "坤", "binary": "000101", "meaning": "進取光明", "judgment": "晉卦：進取光明。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 36, "name": "明夷", "upper": "坤", "lower": "離", "binary": "101000", "meaning": "晦明守正", "judgment": "明夷卦：晦明守正。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 37, "name": "家人", "upper": "巽", "lower": "離", "binary": "101011", "meaning": "家道和睦", "judgment": "家人卦：家道和睦。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 38, "name": "睽", "upper": "離", "lower": "兌", "binary": "110101", "meaning": "睽違求同", "judgment": "睽卦：睽違求同。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 39, "name": "蹇", "upper": "坎", "lower": "艮", "binary": "001010", "meaning": "艱難止步", "judgment": "蹇卦：艱難止步。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 40, "name": "解", "upper": "震", "lower": "坎", "binary": "010100", "meaning": "解緩釋放", "judgment": "解卦：解緩釋放。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 41, "name": "損", "upper": "艮", "lower": "兌", "binary": "110001", "meaning": "減損修身", "judgment": "損卦：減損修身。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 42, "name": "益", "upper": "巽", "lower": "震", "binary": "100011", "meaning": "增益進取", "judgment": "益卦：增益進取。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 43, "name": "夬", "upper": "兌", "lower": "乾", "binary": "111110", "meaning": "決斷去惡", "judgment": "夬卦：決斷去惡。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 44, "name": "姤", "upper": "乾", "lower": "巽", "binary": "011111", "meaning": "邂逅慎防", "judgment": "姤卦：邂逅慎防。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 45, "name": "萃", "upper": "兌", "lower": "坤", "binary": "000110", "meaning": "聚合守正", "judgment": "萃卦：聚合守正。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 46, "name": "升", "upper": "坤", "lower": "巽", "binary": "011000", "meaning": "上升進步", "judgment": "升卦：上升進步。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 47, "name": "困", "upper": "兌", "lower": "坎", "binary": "010110", "meaning": "困境守志", "judgment": "困卦：困境守志。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 48, "name": "井", "upper": "坎", "lower": "巽", "binary": "011010", "meaning": "井養不窮", "judgment": "井卦：井養不窮。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 49, "name": "革", "upper": "兌", "lower": "離", "binary": "101110", "meaning": "變革去故", "judgment": "革卦：變革去故。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 50, "name": "鼎", "upper": "離", "lower": "巽", "binary": "011101", "meaning": "鼎新立制", "judgment": "鼎卦：鼎新立制。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 51, "name": "震", "upper": "震", "lower": "震", "binary": "100100", "meaning": "震動警省", "judgment": "震卦：震動警省。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 52, "name": "艮", "upper": "艮", "lower": "艮", "binary": "001001", "meaning": "止靜知止", "judgment": "艮卦：止靜知止。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 53, "name": "漸", "upper": "巽", "lower": "艮", "binary": "001011", "meaning": "漸進有序", "judgment": "漸卦：漸進有序。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 54, "name": "歸妹", "upper": "震", "lower": "兌", "binary": "110100", "meaning": "歸妹慎始", "judgment": "歸妹卦：歸妹慎始。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 55, "name": "豐", "upper": "震", "lower": "離", "binary": "101100", "meaning": "豐盛守中", "judgment": "豐卦：豐盛守中。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 56, "name": "旅", "upper": "離", "lower": "艮", "binary": "001101", "meaning": "旅途謹慎", "judgment": "旅卦：旅途謹慎。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}, {"id": 57, "name": "巽", "upper": "巽", "lower": "巽", "binary": "011011", "meaning": "巽順入微", "judgment": "巽卦：巽順入微。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 58, "name": "兌", "upper": "兌", "lower": "兌", "binary": "110110", "meaning": "喜悅和樂", "judgment": "兌卦：喜悅和樂。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 59, "name": "渙", "upper": "巽", "lower": "坎", "binary": "010011", "meaning": "渙散凝聚", "judgment": "渙卦：渙散凝聚。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 60, "name": "節", "upper": "坎", "lower": "兌", "binary": "110010", "meaning": "節制有度", "judgment": "節卦：節制有度。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 61, "name": "中孚", "upper": "巽", "lower": "兌", "binary": "110011", "meaning": "誠信感通", "judgment": "中孚卦：誠信感通。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陽爻剛健，宜進取。"]}, {"id": 62, "name": "小過", "upper": "震", "lower": "艮", "binary": "001100", "meaning": "小有過越", "judgment": "小過卦：小有過越。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陰爻柔順，宜守持。"]}, {"id": 63, "name": "既濟", "upper": "坎", "lower": "離", "binary": "101010", "meaning": "既成守成", "judgment": "既濟卦：既成守成。觀其象，審時勢，守正而行。", "lines": ["初爻：陽爻剛健，宜進取。", "二爻：陰爻柔順，宜守持。", "三爻：陽爻剛健，宜進取。", "四爻：陰爻柔順，宜守持。", "五爻：陽爻剛健，宜進取。", "上爻：陰爻柔順，宜守持。"]}, {"id": 64, "name": "未濟", "upper": "離", "lower": "坎", "binary": "010101", "meaning": "未成待濟", "judgment": "未濟卦：未成待濟。觀其象，審時勢，守正而行。", "lines": ["初爻：陰爻柔順，宜守持。", "二爻：陽爻剛健，宜進取。", "三爻：陰爻柔順，宜守持。", "四爻：陽爻剛健，宜進取。", "五爻：陰爻柔順，宜守持。", "上爻：陽爻剛健，宜進取。"]}];</script>
-<script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAnalytics}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
-import{getAuth,signInWithEmailAndPassword,updateProfile,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getDatabase,ref,onValue,set,update}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-const firebaseConfig={apiKey:"AIzaSyC05ZQdXTqJjnUec2W0CDqn4rJ2EFzsVn4",authDomain:"learningtheiching.firebaseapp.com",databaseURL:"https://learningtheiching-default-rtdb.firebaseio.com",projectId:"learningtheiching",storageBucket:"learningtheiching.firebasestorage.app",messagingSenderId:"843729016004",appId:"1:843729016004:web:a8f406098883a9da2a6591",measurementId:"G-PYFJJR6B54"};
-const app=initializeApp(firebaseConfig);try{getAnalytics(app)}catch(e){}
-const auth=getAuth(app),db=getDatabase(app);let uid=null,state={streak:0,lastLoginDay:"",perfect:0,learned:{},notes:{}},cur=null,quiz=[];
-const $=id=>document.getElementById(id);
-onValue(ref(db,".info/connected"),s=>$("conn").textContent="連線："+(s.val()?"已連線 Firebase":"離線"));
-function save(){if(!uid)return;state.lastSaved=new Date().toISOString();set(ref(db,`users/${uid}/iching`),state).then(()=>$("saved").textContent="上次儲存："+new Date(state.lastSaved).toLocaleString("zh-TW"));}
-$("loginBtn").onclick=async()=>{try{const c=await signInWithEmailAndPassword(auth,$("email").value,$("pw").value);
-if($("name").value)await updateProfile(c.user,{displayName:$("name").value});}catch(e){$("msg").textContent=e.message}};
-$("logout").onclick=()=>signOut(auth);
-onAuthStateChanged(auth,u=>{uid=u?.uid;$("login").classList.toggle("hidden",!!u);$("app").classList.toggle("hidden",!u);$("logout").classList.toggle("hidden",!u);
-$("user").textContent=u?`${u.displayName||""} ${u.email}`:"";if(!u)return;
-onValue(ref(db,`users/${uid}/iching`),s=>{if(s.val())state={...state,...s.val()};
-const today=new Date().toDateString();if(state.lastLoginDay!==today){const y=new Date(Date.now()-864e5).toDateString();
-state.streak=state.lastLoginDay===y?(state.streak||0)+1:1;state.lastLoginDay=today;save();}
-if(state.lastSaved)$("saved").textContent="上次儲存："+new Date(state.lastSaved).toLocaleString("zh-TW");renderAll();});});
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));$(b.dataset.p).classList.remove("hidden")});
-const lines=h=>[...h.binary].reverse().map(b=>b==="1"?'<div class="yao yang"></div>':'<div class="yao yin"><i></i><i></i></div>').join("");
-function showLearn(h){cur=h;$("learn").innerHTML=`<h2>每日特訓 · 第${h.id}卦 ${h.name}</h2>${lines(h)}
-<p>上卦 ${h.upper} · 下卦 ${h.lower} · binary <code>${h.binary}</code>（初爻→上爻）</p><p class="serif">${h.judgment}</p>
-${h.lines.map(x=>`<p>${x}</p>`).join("")}<textarea id="note" rows="3" style="width:95%" placeholder="個人筆記">${state.notes[h.id]||""}</textarea><br>
-<button onclick="nextHex()">換下一個</button><button onclick="markLearned()">完成特訓</button>`;}
-window.nextHex=()=>showLearn(ICHING[Math.floor(Math.random()*64)]);
-window.markLearned=()=>{state.learned[cur.id]=true;state.notes[cur.id]=$("note").value;save();alert("已即時儲存")};
-function newQuiz(){quiz=[...ICHING].sort(()=>Math.random()-.5).slice(0,5);
-$("quiz").innerHTML="<h2>五題測驗</h2>"+quiz.map((h,i)=>{const opts=[h,...ICHING.filter(x=>x.id!==h.id).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
-return `<div><p>${i+1}. binary ${h.binary}（${h.upper}上${h.lower}下）是哪一卦？</p>${opts.map(o=>`<label><input type="radio" name="q${i}" value="${o.id}">${o.name}</label>`).join(" ")}</div>`}).join("")
-+'<button onclick="grade()">交卷</button><button onclick="newQuiz()">換一組</button><p id="score"></p>';}
-window.newQuiz=newQuiz;window.grade=()=>{let s=quiz.filter((h,i)=>document.querySelector(`input[name=q${i}]:checked`)?.value==h.id).length;
-$("score").textContent=`得分 ${s}/5`;if(s===5){state.perfect=(state.perfect||0)+1;save();renderBadges();}};
-function renderBadges(){const a=[1,3,7,14,30,100,300,500,1000,2000,3000],b=[1,3,5,10,50,200,500,1000,3000,5000,10000,30000];
-$("badges").innerHTML=`<h2>成就徽章牆</h2><p>連續登入 ${state.streak||0} 天 · 累積全對 ${state.perfect||0} 次</p><h3>🔥 長期連續登入</h3>`+
-a.map(n=>`<span class="badge ${(state.streak||0)>=n?"on":""}">🔥 ${n===1?"首次登入":"連續"+n+"天"}</span>`).join("")+
-"<h3>👑 完美通關累積</h3>"+b.map(n=>`<span class="badge ${(state.perfect||0)>=n?"on":""}">👑 ${n===1?"首次全對":"累積"+n+"次全對"}</span>`).join("");}
-function renderGrid(){const q=$("q").value;$("grid").innerHTML=ICHING.filter(h=>!q||JSON.stringify(h).includes(q))
-.map(h=>`<div class="hex card" onclick="detail(${h.id})">${lines(h)}<b>${String(h.id).padStart(2,"0")} ${h.name}</b><br><small>${h.binary}</small></div>`).join("");}
-window.detail=id=>{const h=ICHING[id-1];$("detail").innerHTML=`<div class="card"><h2>${h.id}. ${h.name}卦</h2>${lines(h)}<p>${h.upper}上${h.lower}下 · ${h.binary}</p><p>${h.judgment}</p>${h.lines.map(x=>`<p>${x}</p>`).join("")}</div>`;};
-$("q").oninput=renderGrid;
-function renderAll(){if(!cur)showLearn(ICHING[Math.floor(Math.random()*64)]);if(!quiz.length)newQuiz();renderBadges();renderGrid();}
-</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>易經研習系統｜當代東方極簡 × 64卦研究型儀表板</title>
+
+  <!-- 字體：宋體/明朝體 (古文) + 黑體 (UI) + 等寬字體 (卦序/時間戳) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       視覺系統：宣紙白 (#F6F3EC) / 深墨夜讀 (#141619) / 焦墨 / 石青 / 朱砂
+       ========================================================================== */
+    :root {
+      --bg-paper: #F6F3EC;
+      --bg-surface: #FDFBF7;
+      --bg-surface-2: #ECE7DC;
+      --ink-primary: #1E2022;
+      --ink-secondary: #535659;
+      --ink-muted: #7C7F82;
+      --accent-jade: #2F5D50;
+      --accent-jade-soft: rgba(47, 93, 80, 0.11);
+      --accent-cinnabar: #A63A2B;
+      --accent-cinnabar-soft: rgba(166, 58, 43, 0.10);
+      --border-hairline: rgba(30, 32, 34, 0.12);
+      --shadow-soft: 0 10px 30px rgba(30, 32, 34, 0.06);
+      --mountain-ink: rgba(47, 93, 80, 0.06);
+      --mountain-ink-2: rgba(30, 32, 34, 0.04);
+
+      --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    [data-theme="dark"] {
+      --bg-paper: #141619;
+      --bg-surface: #1B1E23;
+      --bg-surface-2: #242830;
+      --ink-primary: #ECE8DF;
+      --ink-secondary: #B7B3AA;
+      --ink-muted: #82807A;
+      --accent-jade: #63A390;
+      --accent-jade-soft: rgba(99, 163, 144, 0.16);
+      --accent-cinnabar: #D66251;
+      --accent-cinnabar-soft: rgba(214, 98, 81, 0.15);
+      --border-hairline: rgba(236, 232, 223, 0.12);
+      --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --mountain-ink: rgba(99, 163, 144, 0.07);
+      --mountain-ink-2: rgba(236, 232, 223, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* 背景山水墨韻 SVG 裝飾 */
+    .landscape-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .landscape-bg svg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 36vh;
+      min-height: 220px;
+      opacity: 0.9;
+    }
+
+    /* 宣紙微質感 */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.035;
+      background-image: radial-gradient(var(--ink-primary) 0.5px, transparent 0.5px);
+      background-size: 16px 16px;
+    }
+
+    /* 通用字體類別 */
+    .serif { font-family: var(--font-serif); line-height: 1.9; letter-spacing: 0.03em; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--ink-muted); }
+    .jade { color: var(--accent-jade); }
+    .cinnabar { color: var(--accent-cinnabar); }
+
+    /* ==========================================================================
+       登入／註冊遮罩
+       ========================================================================== */
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg-paper);
+    }
+    .auth-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 36px 32px;
+      box-shadow: var(--shadow-soft);
+    }
+    .auth-seal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border: 1.5px solid var(--accent-cinnabar);
+      color: var(--accent-cinnabar);
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 1.25rem;
+      border-radius: 4px;
+      margin-bottom: 16px;
+    }
+    .auth-title {
+      font-family: var(--font-serif);
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .auth-sub {
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+      margin-bottom: 24px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .form-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--accent-jade);
+      box-shadow: 0 0 0 3px var(--accent-jade-soft);
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-surface-2);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 20px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: all 0.2s;
+    }
+    .auth-tab.active {
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .auth-msg {
+      font-size: 0.85rem;
+      color: var(--accent-cinnabar);
+      min-height: 1.2em;
+      margin-top: 10px;
+    }
+
+    /* ==========================================================================
+       按鈕系統
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent-jade); color: var(--accent-jade); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent-jade);
+      color: #FDFBF7;
+      border-color: var(--accent-jade);
+    }
+    .btn-primary:hover { opacity: 0.92; color: #FDFBF7; }
+    .btn-cinnabar {
+      background: var(--accent-cinnabar);
+      color: #FDFBF7;
+      border-color: var(--accent-cinnabar);
+    }
+    .btn-cinnabar:hover { opacity: 0.92; color: #FDFBF7; }
+    .btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+    .btn-block { width: 100%; }
+
+    /* ==========================================================================
+       主版面配置
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 20px 60px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      margin-bottom: 20px;
+      background: color-mix(in srgb, var(--bg-paper) 90%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-seal {
+      width: 34px;
+      height: 34px;
+      border: 1.5px solid var(--accent-cinnabar);
+      color: var(--accent-cinnabar);
+      font-family: var(--font-serif);
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      border-radius: 3px;
+      font-size: 1.05rem;
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: 0.08em;
+    }
+    .brand-sub { font-size: 0.75rem; color: var(--ink-muted); }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--ink-secondary);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+    }
+    .dot.online { background: var(--accent-jade); box-shadow: 0 0 0 3px var(--accent-jade-soft); }
+    .dot.offline { background: var(--accent-cinnabar); box-shadow: 0 0 0 3px var(--accent-cinnabar-soft); }
+
+    /* 導覽列 */
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border-hairline);
+      padding-bottom: 10px;
+    }
+    .nav-btn {
+      padding: 9px 16px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover { background: var(--bg-surface-2); color: var(--ink-primary); }
+    .nav-btn.active {
+      background: var(--accent-jade-soft);
+      color: var(--accent-jade);
+      border-color: rgba(47, 93, 80, 0.25);
+      font-weight: 600;
+    }
+
+    /* 卡片與區塊 */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-soft);
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .page { display: none; animation: fadeIn 0.25s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ==========================================================================
+       頁面一：易經學習（每日特訓）
+       ========================================================================== */
+    .study-hero {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .hex-display-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius);
+    }
+    .hex-meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 0.76rem;
+      border-radius: 4px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+    }
+    .tag-jade { border-color: var(--accent-jade); color: var(--accent-jade); background: var(--accent-jade-soft); }
+    .tag-cinnabar { border-color: var(--accent-cinnabar); color: var(--accent-cinnabar); background: var(--accent-cinnabar-soft); }
+
+    .text-block {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed var(--border-hairline);
+    }
+    .text-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .text-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--accent-jade);
+      margin-bottom: 6px;
+    }
+    .yaos-list { display: grid; gap: 10px; }
+    .yao-item {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 10px 12px;
+      background: var(--bg-paper);
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--border-hairline);
+    }
+    .yao-item.is-moving {
+      border-left-color: var(--accent-cinnabar);
+      background: var(--accent-cinnabar-soft);
+    }
+
+    /* ==========================================================================
+       頁面二：測驗
+       ========================================================================== */
+    .quiz-progress {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .quiz-dot {
+      flex: 1;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--bg-surface-2);
+    }
+    .quiz-dot.current { background: var(--accent-jade); }
+    .quiz-dot.correct { background: var(--accent-jade); }
+    .quiz-dot.wrong { background: var(--accent-cinnabar); }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .quiz-opt {
+      text-align: left;
+      padding: 14px 18px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      color: var(--ink-primary);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.95rem;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--accent-jade); background: var(--accent-jade-soft); }
+    .quiz-opt.selected-correct { border-color: var(--accent-jade); background: var(--accent-jade-soft); font-weight: 600; }
+    .quiz-opt.selected-wrong { border-color: var(--accent-cinnabar); background: var(--accent-cinnabar-soft); }
+
+    /* ==========================================================================
+       頁面三：徽章牆
+       ========================================================================== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat-box {
+      background: var(--bg-paper);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+    }
+    .stat-val { font-family: var(--font-mono); font-size: 1.7rem; font-weight: 600; color: var(--accent-jade); }
+    .stat-lbl { font-size: 0.82rem; color: var(--ink-secondary); margin-top: 2px; }
+
+    .badge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .badge-card {
+      text-align: center;
+      padding: 18px 12px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      opacity: 0.45;
+      filter: grayscale(0.9);
+      transition: all 0.25s;
+    }
+    .badge-card.unlocked {
+      opacity: 1;
+      filter: none;
+      background: var(--bg-surface);
+      border-color: var(--accent-jade);
+      box-shadow: 0 4px 16px var(--accent-jade-soft);
+    }
+    .badge-card.unlocked.perfect { border-color: var(--accent-cinnabar); box-shadow: 0 4px 16px var(--accent-cinnabar-soft); }
+    .badge-icon { font-size: 1.9rem; margin-bottom: 8px; }
+    .badge-name { font-family: var(--font-serif); font-weight: 700; font-size: 0.95rem; }
+    .badge-desc { font-size: 0.76rem; color: var(--ink-muted); margin-top: 4px; }
+
+    /* ==========================================================================
+       頁面四：易經總覽
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .hex-tile {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .hex-tile:hover { border-color: var(--accent-jade); transform: translateY(-2px); box-shadow: var(--shadow-soft); }
+    .hex-tile.active { border-color: var(--accent-jade); background: var(--accent-jade-soft); }
+
+    /* ==========================================================================
+       頁面五：64 卦矩陣圖表 / 關係圖譜 / 單卦工作台
+       ========================================================================== */
+    .matrix-scroll { overflow-x: auto; padding-bottom: 8px; }
+    .matrix-table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .matrix-table th, .matrix-table td {
+      border: 1px solid var(--border-hairline);
+      padding: 8px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .matrix-table th {
+      background: var(--bg-surface-2);
+      font-family: var(--font-serif);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .matrix-cell {
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .matrix-cell:hover { background: var(--accent-jade-soft); }
+    .matrix-cell.active { background: var(--accent-jade-soft); outline: 2px solid var(--accent-jade); outline-offset: -2px; }
+    .matrix-cell-name { font-family: var(--font-serif); font-size: 0.82rem; font-weight: 600; margin-top: 4px; }
+    .matrix-cell-num { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); }
+
+    /* 關係圖譜節點 */
+    .relation-graph {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    .rel-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 16px 12px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .rel-node:hover { border-color: var(--accent-jade); transform: translateY(-2px); }
+    .rel-node.center { border: 2px solid var(--accent-jade); background: var(--accent-jade-soft); }
+    .rel-node.changed { border: 1.5px solid var(--accent-cinnabar); background: var(--accent-cinnabar-soft); }
+    .rel-role { font-size: 0.76rem; font-weight: 600; margin-bottom: 8px; letter-spacing: 0.06em; }
+
+    /* 動爻切換列 */
+    .moving-lines-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .line-toggle {
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      background: var(--bg-paper);
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .line-toggle.active {
+      background: var(--accent-cinnabar);
+      color: #fff;
+      border-color: var(--accent-cinnabar);
+    }
+
+    /* 單卦工作台並排 */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .note-area {
+      width: 100%;
+      min-height: 220px;
+      padding: 14px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      line-height: 1.7;
+      resize: vertical;
+    }
+    .note-area:focus { outline: none; border-color: var(--accent-jade); }
+
+    @media (max-width: 900px) {
+      .study-hero, .workbench-grid { grid-template-columns: 1fr; }
+      .quiz-options { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 中國山水墨韻背景 -->
+  <div class="paper-grain"></div>
+  <div class="landscape-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none">
+      <path fill="var(--mountain-ink-2)" d="M0,250 C180,180 300,260 520,175 C720,95 880,210 1080,140 C1240,85 1360,150 1440,120 L1440,320 L0,320 Z"></path>
+      <path fill="var(--mountain-ink)" d="M0,285 C220,210 410,275 640,215 C840,162 1030,245 1230,195 C1340,168 1400,190 1440,178 L1440,320 L0,320 Z"></path>
+    </svg>
+  </div>
+
+  <!-- ======================================================================
+       登入／註冊畫面（必須登入已註冊的 Firebase 電子郵件、密碼、真實姓名）
+       ====================================================================== -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-seal">易</div>
+      <h1 class="auth-title">易經研習系統</h1>
+      <p class="auth-sub">以六位元 binary 為核心 · 雲端即時同步研習筆記與成就徽章</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth-mode="login">帳號登入</button>
+        <button class="auth-tab" data-auth-mode="register">註冊新帳號</button>
+      </div>
+
+      <form id="authForm">
+        <div class="form-group">
+          <label for="authName">真實姓名（必填）</label>
+          <input id="authName" class="form-input" type="text" placeholder="請輸入您的真實姓名" required />
+        </div>
+        <div class="form-group">
+          <label for="authEmail">電子郵件</label>
+          <input id="authEmail" class="form-input" type="email" placeholder="name@example.com" required />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">密碼</label>
+          <input id="authPassword" class="form-input" type="password" placeholder="請輸入密碼（至少 6 碼）" minlength="6" required />
+        </div>
+        <button id="authSubmitBtn" type="submit" class="btn btn-primary btn-block">進入易經書齋</button>
+        <div id="authMsg" class="auth-msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       主系統介面
+       ====================================================================== -->
+  <div id="appShell" class="app-shell" style="display:none;">
+    <!-- 頂部狀態列 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-seal">易</div>
+        <div>
+          <div class="brand-title">易經研習系統</div>
+          <div class="brand-sub" id="userGreeting">載入研習者資訊…</div>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-pill" title="Firebase 即時連線狀態">
+          <span id="connDot" class="dot"></span>
+          <span id="connText">連線中…</span>
+        </div>
+        <div class="status-pill mono" title="上次同步至 Firebase Realtime Database 時間">
+          上次儲存：<span id="lastSavedText">尚未儲存</span>
+        </div>
+        <button id="themeToggleBtn" class="btn btn-sm" title="切換宣紙白／深墨夜讀">夜讀</button>
+        <button id="logoutBtn" class="btn btn-sm">登出</button>
+      </div>
+    </header>
+
+    <!-- 五大頁面導覽 -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-btn active" data-page="study">一、易經學習</button>
+      <button class="nav-btn" data-page="quiz">二、測驗</button>
+      <button class="nav-btn" data-page="badges">三、徽章牆</button>
+      <button class="nav-btn" data-page="overview">四、易經總覽</button>
+      <button class="nav-btn" data-page="matrix">五、64 卦矩陣圖表</button>
+    </nav>
+
+    <!-- ================================================================
+         頁面一：易經學習（每日隨機特訓）
+         ================================================================ -->
+    <section id="page-study" class="page active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">每日一卦・深度特訓</h2>
+            <p class="muted" style="font-size:0.85rem;">以六位元 <span class="mono">binary</span>（由初爻至上爻，<span class="mono">1</span> 陽爻 / <span class="mono">0</span> 陰爻）檢索核心卦象</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="nextRandomBtn" class="btn btn-primary">換下一個卦象</button>
+            <button id="openStudyInWorkbenchBtn" class="btn">前往單卦工作台</button>
+          </div>
+        </div>
+        <div id="studyContent"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         頁面二：測驗（隨機五題選擇題）
+         ================================================================ -->
+    <section id="page-quiz" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">五題易經測驗</h2>
+            <p class="muted" style="font-size:0.85rem;">全對（5/5）將累計「完美通關次數」，解鎖專屬榮譽徽章</p>
+          </div>
+          <button id="startQuizBtn" class="btn btn-primary">開始新一輪測驗</button>
+        </div>
+
+        <div id="quizContainer">
+          <p class="muted serif" style="text-align:center; padding:40px 0;">點擊「開始新一輪測驗」，系統將隨機抽取五道易經選擇題。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         頁面三：徽章（個人成就徽章牆）
+         ================================================================ -->
+    <section id="page-badges" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">個人成就徽章牆</h2>
+            <p class="muted" style="font-size:0.85rem;">所有連續登入紀錄與完美通關次數均即時儲存至 Firebase Realtime Database</p>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-val" id="statStreak">1</div>
+            <div class="stat-lbl">目前連續登入（天）</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statMaxStreak">1</div>
+            <div class="stat-lbl">歷史最高連續（天）</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statPerfect">0</div>
+            <div class="stat-lbl">累積完美通關（次）</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statQuizTotal">0</div>
+            <div class="stat-lbl">累積測驗次數</div>
+          </div>
+        </div>
+
+        <h3 class="serif" style="margin: 10px 0 12px; font-size:1.1rem;">🔥 長期連續登入徽章</h3>
+        <div id="streakBadgesGrid" class="badge-grid"></div>
+
+        <h3 class="serif" style="margin: 10px 0 12px; font-size:1.1rem;">👑 完美通關累積徽章</h3>
+        <div id="perfectBadgesGrid" class="badge-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         頁面四：易經總覽
+         ================================================================ -->
+    <section id="page-overview" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">易經六十四卦總覽</h2>
+            <p class="muted" style="font-size:0.85rem;">資料來源：<span class="mono">iching.json</span>（共 <span id="totalHexCount">0</span> 卦），支援卦名、卦序與 6 位元 <span class="mono">binary</span> 搜尋</p>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input id="overviewSearch" class="form-input" style="max-width:300px;" placeholder="搜尋卦名、編號 (01-64) 或 binary (如 010101)" />
+          <select id="palaceFilter" class="form-input" style="max-width:180px;">
+            <option value="">全部八宮</option>
+          </select>
+        </div>
+
+        <div id="overviewGrid" class="overview-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         頁面五：64 卦矩陣圖表（a.64全卦圖 / b.關係圖譜 / c.單卦工作台）
+         ================================================================ -->
+    <section id="page-matrix" class="page">
+      <!-- a. 64 全卦矩陣圖 -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">a. 六十四全卦矩陣圖（上卦 × 下卦）</h2>
+            <p class="muted" style="font-size:0.85rem;">一眼掌握上下卦交會與八宮全貌；點擊任意卦象即可切換下方關係圖譜與單卦工作台</p>
+          </div>
+        </div>
+        <div class="matrix-scroll">
+          <table class="matrix-table" id="matrixTable"></table>
+        </div>
+      </div>
+
+      <!-- b. 卦象關係圖譜 -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">b. 卦象關係圖譜</h2>
+            <p class="muted" style="font-size:0.85rem;">點擊節點可直接跳轉研讀：本卦 → 之卦（變卦）、錯卦（陰陽相反）、綜卦（顛倒）、互卦（二三四／三四五爻）</p>
+          </div>
+        </div>
+
+        <div class="moving-lines-bar">
+          <span class="muted" style="font-size:0.85rem; margin-right:4px;">選擇動爻（推演之卦）：</span>
+          <button class="line-toggle" data-line="0">初爻</button>
+          <button class="line-toggle" data-line="1">二爻</button>
+          <button class="line-toggle" data-line="2">三爻</button>
+          <button class="line-toggle" data-line="3">四爻</button>
+          <button class="line-toggle" data-line="4">五爻</button>
+          <button class="line-toggle" data-line="5">上爻</button>
+          <button class="btn btn-sm" id="clearMovingBtn">清除動爻</button>
+        </div>
+
+        <div id="relationGraph" class="relation-graph"></div>
+      </div>
+
+      <!-- c. 單卦工作台 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">c. 單卦工作台</h2>
+            <p class="muted" style="font-size:0.85rem;">卦辭、彖傳、象傳、六爻對照、白話譯註與個人筆記並排研讀（筆記自動即時同步至雲端）</p>
+          </div>
+          <span class="tag tag-jade mono" id="workbenchBinaryTag">binary: 111111</span>
+        </div>
+
+        <div id="workbenchContent" class="workbench-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================================================================
+       Firebase Modular SDK + 主應用邏輯
+       ====================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      update,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // 1. 整合您的 Firebase 設定
+    const firebaseConfig = {
+      apiKey: "AIzaSyC05ZQdXTqJjnUec2W0CDqn4rJ2EFzsVn4",
+      authDomain: "learningtheiching.firebaseapp.com",
+      databaseURL: "https://learningtheiching-default-rtdb.firebaseio.com",
+      projectId: "learningtheiching",
+      storageBucket: "learningtheiching.firebasestorage.app",
+      messagingSenderId: "843729016004",
+      appId: "1:843729016004:web:a8f406098883a9da2a6591",
+      measurementId: "G-PYFJJR6B54"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (_) {}
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    // 7. GitHub iching.json 原始檔網址
+    const ICHING_JSON_URL = "https://raw.githubusercontent.com/jacky1903002/learningtheiching/main/iching.json";
+
+    // 八經卦定義（初爻至上爻 3 位元）
+    const TRIGRAMS = [
+      { key: "111", name: "乾", nature: "天" },
+      { key: "110", name: "兌", nature: "澤" },
+      { key: "101", name: "離", nature: "火" },
+      { key: "100", name: "震", nature: "雷" },
+      { key: "011", name: "巽", nature: "風" },
+      { key: "010", name: "坎", nature: "水" },
+      { key: "001", name: "艮", nature: "山" },
+      { key: "000", name: "坤", nature: "地" }
+    ];
+    const TRIGRAM_MAP = Object.fromEntries(TRIGRAMS.map(t => [t.key, t]));
+
+    // 徽章門檻定義
+    const STREAK_BADGES = [
+      { days: 1, name: "初登易門", desc: "首次登入", icon: "🌱" },
+      { days: 3, name: "三日問道", desc: "連續 3 天", icon: "🔥" },
+      { days: 7, name: "一週精進", desc: "連續 7 天", icon: "🔥" },
+      { days: 14, name: "兩週恆心", desc: "連續 14 天", icon: "🔥" },
+      { days: 30, name: "滿月觀象", desc: "連續 30 天", icon: "🌙" },
+      { days: 100, name: "百日築基", desc: "連續 100 天", icon: "⛰️" },
+      { days: 300, name: "三百砥礪", desc: "連續 300 天", icon: "🏯" },
+      { days: 500, name: "五百通幽", desc: "連續 500 天", icon: "📜" },
+      { days: 1000, name: "千日大成", desc: "連續 1000 天", icon: "🐉" },
+      { days: 2000, name: "兩千化境", desc: "連續 2000 天", icon: "🌟" },
+      { days: 3000, name: "三千歸一", desc: "連續 3000 天", icon: "☀️" }
+    ];
+
+    const PERFECT_BADGES = [
+      { count: 1, name: "初次全對", desc: "首次全對", icon: "👑" },
+      { count: 3, name: "三捷連珠", desc: "累積 3 次全對", icon: "👑" },
+      { count: 5, name: "五關全通", desc: "累積 5 次全對", icon: "👑" },
+      { count: 10, name: "十全十美", desc: "累積 10 次全對", icon: "💎" },
+      { count: 50, name: "五十知天", desc: "累積 50 次全對", icon: "💎" },
+      { count: 200, name: "兩百通變", desc: "累積 200 次全對", icon: "🏆" },
+      { count: 500, name: "五百宗師", desc: "累積 500 次全對", icon: "🏆" },
+      { count: 1000, name: "千次聖手", desc: "累積 1000 次全對", icon: "⚡" },
+      { count: 3000, name: "三千無礙", desc: "累積 3000 次全對", icon: "⚡" },
+      { count: 5000, name: "五千入微", desc: "累積 5000 次全對", icon: "🔥" },
+      { count: 10000, name: "萬次通神", desc: "累積 10000 次全對", icon: "🌌" },
+      { count: 30000, name: "三萬化生", desc: "累積 30000 次全對", icon: "✨" }
+    ];
+
+    // 內建 64 卦基礎索引備援（當遠端 JSON 暫時無法連線或欄位不同時確保系統 100% 可運作）
+    const FALLBACK_64 = [
+      [1,"111111","乾為天","乾"],[2,"000000","坤為地","坤"],[3,"100010","水雷屯","坎"],[4,"010001","山水蒙","離"],
+      [5,"111010","水天需","坤"],[6,"010111","天水訟","離"],[7,"010000","地水師","坎"],[8,"000010","水地比","坤"],
+      [9,"111011","風天小畜","巽"],[10,"110111","天澤履","艮"],[11,"111000","地天泰","坤"],[12,"000111","天地否","乾"],
+      [13,"101111","天火同人","離"],[14,"111101","火天大有","乾"],[15,"001000","地山謙","兌"],[16,"000100","雷地豫","震"],
+      [17,"100110","澤雷隨","震"],[18,"011001","山風蠱","巽"],[19,"110000","地澤臨","坤"],[20,"000011","風地觀","乾"],
+      [21,"100101","火雷噬嗑","巽"],[22,"101001","山火賁","艮"],[23,"000001","山地剝","乾"],[24,"100000","地雷復","坤"],
+      [25,"100111","天雷無妄","巽"],[26,"111001","山天大畜","艮"],[27,"100001","山雷頤","巽"],[28,"011110","澤風大過","震"],
+      [29,"010010","坎為水","坎"],[30,"101101","離為火","離"],[31,"001110","澤山咸","兌"],[32,"011100","雷風恆","震"],
+      [33,"001111","天山遁","乾"],[34,"111100","雷天大壯","坤"],[35,"000101","火地晉","乾"],[36,"101000","地火明夷","坎"],
+      [37,"101011","風火家人","巽"],[38,"110101","火澤睽","艮"],[39,"001010","水山蹇","兌"],[40,"010100","雷水解","震"],
+      [41,"110001","山澤損","艮"],[42,"100011","風雷益","巽"],[43,"111110","澤天夬","坤"],[44,"011111","天風姤","乾"],
+      [45,"000110","澤地萃","兌"],[46,"011000","地風升","震"],[47,"010110","澤水困","兌"],[48,"011010","水風井","震"],
+      [49,"101110","澤火革","坎"],[50,"011101","火風鼎","離"],[51,"100100","震為雷","震"],[52,"001001","艮為山","艮"],
+      [53,"001011","風山漸","艮"],[54,"110100","雷澤歸妹","兌"],[55,"101100","雷火豐","坎"],[56,"001101","火山旅","離"],
+      [57,"011011","巽為風","巽"],[58,"110110","兌為澤","兌"],[59,"010011","風水渙","離"],[60,"110010","水澤節","坎"],
+      [61,"110011","風澤中孚","艮"],[62,"001100","雷山小過","兌"],[63,"101010","水火既濟","坎"],[64,"010101","火水未濟","離"]
+    ];
+
+    // 應用狀態
+    let state = {
+      authMode: "login",
+      user: null,
+      userData: {
+        realName: "",
+        email: "",
+        streakDays: 1,
+        maxStreakDays: 1,
+        lastLoginDate: "",
+        perfectCount: 0,
+        quizTotal: 0,
+        notes: {},
+        lastSavedAt: null
+      },
+      hexagrams: [],
+      hexByBinary: {},
+      studyBinary: "010101",
+      workbenchBinary: "010101",
+      movingLines: new Set(),
+      quiz: null
+    };
+
+    // ======================================================================
+    // 工具函式：SVG 卦畫繪製（向量線條、銳利縮放）
+    // ======================================================================
+    function renderHexagramSVG(binary, { width = 96, height = 84, moving = new Set(), strokeWidth = 7 } = {}) {
+      const bits = (binary || "000000").padStart(6, "0").slice(0, 6);
+      const gapY = height / 6;
+      const padX = 4;
+      const lineW = width - padX * 2;
+      const breakW = lineW * 0.16;
+      let linesHtml = "";
+
+      // 由上爻(index 5)往下畫到初爻(index 0)
+      for (let row = 0; row < 6; row++) {
+        const bitIndex = 5 - row;
+        const isYang = bits[bitIndex] === "1";
+        const isMoving = moving.has(bitIndex);
+        const y = gapY * row + gapY / 2;
+        const color = isMoving ? "var(--accent-cinnabar)" : "var(--ink-primary)";
+
+        if (isYang) {
+          linesHtml += `<line x1="${padX}" y1="${y}" x2="${padX + lineW}" y2="${y}" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" />`;
+        } else {
+          const midLeft = padX + (lineW - breakW) / 2;
+          const midRight = midLeft + breakW;
+          linesHtml += `<line x1="${padX}" y1="${y}" x2="${midLeft}" y2="${y}" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" />`;
+          linesHtml += `<line x1="${midRight}" y1="${y}" x2="${padX + lineW}" y2="${y}" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" />`;
+        }
+      }
+
+      return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-label="卦象 ${bits}" role="img">${linesHtml}</svg>`;
+    }
+
+    // 6 位元運算：錯卦、綜卦、互卦、之卦
+    const invertBinary = b => b.split("").map(c => (c === "1" ? "0" : "1")).join("");
+    const reverseBinary = b => b.split("").reverse().join("");
+    const nuclearBinary = b => b[1] + b[2] + b[3] + b[2] + b[3] + b[4]; // 二三四爻為下卦，三四五爻為上卦
+    const changedBinary = (b, movingSet) => {
+      const arr = b.split("");
+      movingSet.forEach(idx => { arr[idx] = arr[idx] === "1" ? "0" : "1"; });
+      return arr.join("");
+    };
+
+    const getTodayKey = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+
+    const formatTimestamp = iso => {
+      if (!iso) return "尚未儲存";
+      const d = new Date(iso);
+      return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+    };
+
+    const padNum = n => String(n).padStart(2, "0");
+
+    // 標準化 JSON 欄位（容錯不同命名風格）
+    function normalizeHexList(rawData) {
+      let arr = [];
+      if (Array.isArray(rawData)) arr = rawData;
+      else if (rawData && typeof rawData === "object") {
+        arr = Array.isArray(rawData.hexagrams) ? rawData.hexagrams : Object.values(rawData);
+      }
+
+      const normalized = arr.map((item, idx) => {
+        const binary = String(item.binary || item.bin || "").replace(/[^01]/g, "");
+        if (binary.length !== 6) return null;
+        const number = Number(item.number || item.id || item.no || idx + 1);
+        const lower = TRIGRAM_MAP[binary.slice(0, 3)] || { name: "?", nature: "" };
+        const upper = TRIGRAM_MAP[binary.slice(3, 6)] || { name: "?", nature: "" };
+
+        return {
+          number,
+          binary,
+          name: item.name || item.title || item.guaName || `第${number}卦`,
+          palace: item.palace || item.gong || upper.name,
+          upperTrigram: item.upperTrigram || upper.name,
+          lowerTrigram: item.lowerTrigram || lower.name,
+          guaCi: item.guaCi || item.judgment || item.text || "（請於 iching.json 補齊卦辭）",
+          tuan: item.tuan || item.tuanZhuan || item.tuanCi || "—",
+          xiang: item.xiang || item.xiangZhuan || item.daXiang || "—",
+          vernacular: item.vernacular || item.explanation || item.translation || item.meaning || "—",
+          lines: Array.isArray(item.lines) ? item.lines : (Array.isArray(item.yao) ? item.yao : [])
+        };
+      }).filter(Boolean);
+
+      if (normalized.length < 64) {
+        const existing = new Set(normalized.map(h => h.binary));
+        FALLBACK_64.forEach(([num, bin, name, palace]) => {
+          if (!existing.has(bin)) {
+            const lower = TRIGRAM_MAP[bin.slice(0, 3)];
+            const upper = TRIGRAM_MAP[bin.slice(3, 6)];
+            normalized.push({
+              number: num, binary: bin, name, palace,
+              upperTrigram: upper.name, lowerTrigram: lower.name,
+              guaCi: `${name}（${upper.nature}${lower.nature}）：資料將自動與您的 iching.json 同步。`,
+              tuan: "—", xiang: `${upper.nature}與${lower.nature}相合，君子以觀象玩辭。`,
+              vernacular: `下卦為${lower.name}（${lower.nature}），上卦為${upper.name}（${upper.nature}）。`,
+              lines: ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"].map(l => `${l}：待補齊爻辭`)
+            });
+          }
+        });
+      }
+
+      return normalized.sort((a, b) => a.number - b.number);
+    }
+
+    async function loadIChingDatabase() {
+      try {
+        const res = await fetch(ICHING_JSON_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        state.hexagrams = normalizeHexList(json);
+      } catch (err) {
+        console.warn("遠端 iching.json 載入失敗，暫以內建 64 卦結構啟動：", err);
+        state.hexagrams = normalizeHexList([]);
+      }
+      state.hexByBinary = Object.fromEntries(state.hexagrams.map(h => [h.binary, h]));
+      document.getElementById("totalHexCount").textContent = state.hexagrams.length;
+      initPalaceFilter();
+    }
+
+    // ======================================================================
+    // Firebase 連線狀態與即時儲存
+    // ======================================================================
+    function watchConnection() {
+      const connectedRef = ref(db, ".info/connected");
+      const dot = document.getElementById("connDot");
+      const text = document.getElementById("connText");
+      onValue(connectedRef, snap => {
+        if (snap.val() === true) {
+          dot.className = "dot online";
+          text.textContent = "雲端已連線";
+        } else {
+          dot.className = "dot offline";
+          text.textContent = "離線中";
+        }
+      });
+    }
+
+    async function saveUserData(patch = {}) {
+      if (!state.user) return;
+      const nowIso = new Date().toISOString();
+      const payload = { ...patch, lastSavedAt: nowIso };
+      Object.assign(state.userData, payload);
+      document.getElementById("lastSavedText").textContent = formatTimestamp(nowIso);
+      try {
+        await update(ref(db, `users/${state.user.uid}`), payload);
+      } catch (err) {
+        console.error("Firebase 儲存失敗：", err);
+      }
+    }
+
+    async function syncStreakOnLogin(uid, realName, email) {
+      const userRef = ref(db, `users/${uid}`);
+      const snap = await get(userRef);
+      const today = getTodayKey();
+      const nowIso = new Date().toISOString();
+
+      let data = snap.exists() ? snap.val() : {
+        realName,
+        email,
+        streakDays: 1,
+        maxStreakDays: 1,
+        lastLoginDate: today,
+        perfectCount: 0,
+        quizTotal: 0,
+        notes: {},
+        lastSavedAt: nowIso
+      };
+
+      if (snap.exists() && data.lastLoginDate !== today) {
+        const last = data.lastLoginDate ? new Date(data.lastLoginDate) : null;
+        const curr = new Date(today);
+        const diffDays = last ? Math.round((curr - last) / (1000 * 60 * 60 * 24)) : 999;
+        data.streakDays = diffDays === 1 ? (data.streakDays || 0) + 1 : 1;
+        data.maxStreakDays = Math.max(data.maxStreakDays || 0, data.streakDays);
+        data.lastLoginDate = today;
+      }
+
+      data.realName = realName || data.realName || "研習者";
+      data.email = email || data.email || "";
+      data.lastSavedAt = nowIso;
+
+      state.userData = { ...state.userData, ...data, notes: data.notes || {} };
+      await set(userRef, state.userData);
+      document.getElementById("lastSavedText").textContent = formatTimestamp(nowIso);
+    }
+
+    // ======================================================================
+    // 認證事件處理
+    // ======================================================================
+    document.querySelectorAll(".auth-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".auth-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.authMode = btn.dataset.authMode;
+        document.getElementById("authSubmitBtn").textContent =
+          state.authMode === "login" ? "進入易經書齋" : "註冊並登入";
+        document.getElementById("authMsg").textContent = "";
+      });
+    });
+
+    document.getElementById("authForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const realName = document.getElementById("authName").value.trim();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const msgEl = document.getElementById("authMsg");
+      msgEl.textContent = "";
+
+      if (!realName) {
+        msgEl.textContent = "請填寫您的真實姓名。";
+        return;
+      }
+
+      try {
+        if (state.authMode === "register") {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          await updateProfile(cred.user, { displayName: realName });
+          await saveUserData({ realName, email });
+        } else {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          if (!cred.user.displayName) {
+            await updateProfile(cred.user, { displayName: realName });
+          }
+          state.userData.realName = realName;
+        }
+      } catch (err) {
+        msgEl.textContent = `認證失敗：${err.message}`;
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, async user => {
+      const authScreen = document.getElementById("authScreen");
+      const appShell = document.getElementById("appShell");
+
+      if (!user) {
+        state.user = null;
+        authScreen.style.display = "flex";
+        appShell.style.display = "none";
+        return;
+      }
+
+      state.user = user;
+      const realName = document.getElementById("authName").value.trim() || user.displayName || "研習者";
+      authScreen.style.display = "none";
+      appShell.style.display = "block";
+
+      watchConnection();
+      await loadIChingDatabase();
+      await syncStreakOnLogin(user.uid, realName, user.email);
+
+      document.getElementById("userGreeting").textContent = `${state.userData.realName}｜${user.email}`;
+      renderAllViews();
+    });
+
+    // ======================================================================
+    // 頁面切換與主題切換
+    // ======================================================================
+    function switchPage(pageId) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === pageId));
+      document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === `page-${pageId}`));
+    }
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchPage(btn.dataset.page));
+    });
+
+    document.getElementById("themeToggleBtn").addEventListener("click", e => {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      e.target.textContent = next === "dark" ? "日讀" : "夜讀";
+    });
+
+    // ======================================================================
+    // 頁面一：易經學習
+    // ======================================================================
+    function renderStudy() {
+      const h = state.hexByBinary[state.studyBinary] || state.hexagrams[0];
+      if (!h) return;
+      const yaoNames = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
+      const yaoHtml = yaoNames.map((label, i) => {
+        const bit = h.binary[i];
+        const lineText = typeof h.lines[i] === "string"
+          ? h.lines[i]
+          : (h.lines[i]?.text || h.lines[i]?.ci || `（${bit === "1" ? "陽爻 ⚊" : "陰爻 ⚋"}）`);
+        return `<div class="yao-item">
+          <div class="mono" style="font-size:0.82rem;"><strong>${label}</strong><br><span class="muted">${bit === "1" ? "陽 (1)" : "陰 (0)"}</span></div>
+          <div class="serif">${lineText}</div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("studyContent").innerHTML = `
+        <div class="study-hero">
+          <div class="hex-display-box">
+            ${renderHexagramSVG(h.binary, { width: 120, height: 108, strokeWidth: 8 })}
+            <div class="mono muted" style="font-size:0.8rem; margin-top:10px;">NO.${padNum(h.number)} · binary: ${h.binary}</div>
+            <h3 class="serif" style="font-size:1.7rem; margin-top:4px;">${h.name}</h3>
+            <div class="hex-meta-tags">
+              <span class="tag tag-jade">${h.palace}宮</span>
+              <span class="tag">上${h.upperTrigram} / 下${h.lowerTrigram}</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-block">
+              <div class="text-label">卦辭</div>
+              <p class="serif" style="font-size:1.08rem;">${h.guaCi}</p>
+            </div>
+            <div class="text-block">
+              <div class="text-label">彖傳 / 象傳</div>
+              <p class="serif"><strong>彖：</strong>${h.tuan}</p>
+              <p class="serif" style="margin-top:6px;"><strong>象：</strong>${h.xiang}</p>
+            </div>
+            <div class="text-block">
+              <div class="text-label">白話譯註</div>
+              <p>${h.vernacular}</p>
+            </div>
+            <div class="text-block">
+              <div class="text-label">六爻對照（由初爻至上爻）</div>
+              <div class="yaos-list">${yaoHtml}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById("nextRandomBtn").addEventListener("click", () => {
+      if (!state.hexagrams.length) return;
+      const pick = state.hexagrams[Math.floor(Math.random() * state.hexagrams.length)];
+      state.studyBinary = pick.binary;
+      renderStudy();
+    });
+
+    document.getElementById("openStudyInWorkbenchBtn").addEventListener("click", () => {
+      state.workbenchBinary = state.studyBinary;
+      state.movingLines.clear();
+      renderMatrixSection();
+      switchPage("matrix");
+    });
+
+    // ======================================================================
+    // 頁面二：測驗（5 題選擇題）
+    // ======================================================================
+    function startQuiz() {
+      const pool = [...state.hexagrams];
+      const questions = [];
+      for (let i = 0; i < 5 && pool.length >= 4; i++) {
+        const correctIdx = Math.floor(Math.random() * pool.length);
+        const target = pool.splice(correctIdx, 1)[0];
+        const distractors = [...state.hexagrams]
+          .filter(h => h.binary !== target.binary)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+        const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+        questions.push({ target, options, selected: null });
+      }
+      state.quiz = { index: 0, score: 0, questions, finished: false };
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById("quizContainer");
+      const qz = state.quiz;
+      if (!qz) return;
+
+      if (qz.finished) {
+        const isPerfect = qz.score === 5;
+        container.innerHTML = `
+          <div style="text-align:center; padding:30px 10px;">
+            <div style="font-size:2.4rem; margin-bottom:8px;">${isPerfect ? "👑" : "📜"}</div>
+            <h3 class="serif" style="font-size:1.6rem;">本輪得分：<span class="mono ${isPerfect ? "cinnabar" : "jade"}">${qz.score} / 5</span></h3>
+            <p class="muted" style="margin:8px 0 20px;">${isPerfect ? "恭喜完美通關！已累計完美通關次數並同步至雲端徽章牆。" : "再接再厲，全對即可累計完美通關徽章。"}</p>
+            <button class="btn btn-primary" id="retryQuizBtn">再測驗一次</button>
+          </div>
+        `;
+        document.getElementById("retryQuizBtn").addEventListener("click", startQuiz);
+        return;
+      }
+
+      const curr = qz.questions[qz.index];
+      const progressDots = qz.questions.map((q, i) => {
+        let cls = "quiz-dot";
+        if (q.selected !== null) cls += q.selected === q.target.binary ? " correct" : " wrong";
+        else if (i === qz.index) cls += " current";
+        return `<div class="${cls}"></div>`;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="quiz-progress">${progressDots}</div>
+        <div style="display:flex; flex-direction:column; align-items:center; text-align:center; margin:16px 0;">
+          <div class="mono muted" style="font-size:0.85rem; margin-bottom:10px;">第 ${qz.index + 1} / 5 題 · binary: ${curr.target.binary}</div>
+          ${renderHexagramSVG(curr.target.binary, { width: 112, height: 100, strokeWidth: 8 })}
+          <p class="serif" style="margin-top:14px; font-size:1.05rem; max-width:600px;">「${curr.target.guaCi}」</p>
+          <p class="muted" style="font-size:0.85rem; margin-top:6px;">請問上述卦象與卦辭對應哪一卦？</p>
+        </div>
+        <div class="quiz-options">
+          ${curr.options.map(opt => `
+            <button class="quiz-opt" data-bin="${opt.binary}" ${curr.selected ? "disabled" : ""}>
+              <span class="mono muted">NO.${padNum(opt.number)}</span> <strong class="serif">${opt.name}</strong>
+              <span class="muted" style="font-size:0.82rem; float:right;">${opt.upperTrigram}${opt.lowerTrigram}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+
+      container.querySelectorAll(".quiz-opt").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (curr.selected) return;
+          const chosen = btn.dataset.bin;
+          curr.selected = chosen;
+          const ok = chosen === curr.target.binary;
+          if (ok) {
+            qz.score++;
+            btn.classList.add("selected-correct");
+          } else {
+            btn.classList.add("selected-wrong");
+            const rightBtn = container.querySelector(`[data-bin="${curr.target.binary}"]`);
+            if (rightBtn) rightBtn.classList.add("selected-correct");
+          }
+          container.querySelectorAll(".quiz-opt").forEach(b => b.disabled = true);
+
+          setTimeout(async () => {
+            if (qz.index < 4) {
+              qz.index++;
+              renderQuiz();
+            } else {
+              qz.finished = true;
+              const patch = { quizTotal: (state.userData.quizTotal || 0) + 1 };
+              if (qz.score === 5) patch.perfectCount = (state.userData.perfectCount || 0) + 1;
+              await saveUserData(patch);
+              renderBadges();
+              renderQuiz();
+            }
+          }, 700);
+        });
+      });
+    }
+
+    document.getElementById("startQuizBtn").addEventListener("click", startQuiz);
+
+    // ======================================================================
+    // 頁面三：徽章牆
+    // ======================================================================
+    function renderBadges() {
+      const streak = state.userData.streakDays || 1;
+      const maxStreak = Math.max(state.userData.maxStreakDays || 1, streak);
+      const perfect = state.userData.perfectCount || 0;
+      const total = state.userData.quizTotal || 0;
+
+      document.getElementById("statStreak").textContent = streak;
+      document.getElementById("statMaxStreak").textContent = maxStreak;
+      document.getElementById("statPerfect").textContent = perfect;
+      document.getElementById("statQuizTotal").textContent = total;
+
+      document.getElementById("streakBadgesGrid").innerHTML = STREAK_BADGES.map(b => {
+        const unlocked = maxStreak >= b.days;
+        return `<div class="badge-card ${unlocked ? "unlocked" : ""}">
+          <div class="badge-icon">${b.icon}</div>
+          <div class="badge-name">${b.name}</div>
+          <div class="badge-desc">${b.desc}</div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("perfectBadgesGrid").innerHTML = PERFECT_BADGES.map(b => {
+        const unlocked = perfect >= b.count;
+        return `<div class="badge-card ${unlocked ? "unlocked perfect" : ""}">
+          <div class="badge-icon">${b.icon}</div>
+          <div class="badge-name">${b.name}</div>
+          <div class="badge-desc">${b.desc}</div>
+        </div>`;
+      }).join("");
+    }
+
+    // ======================================================================
+    // 頁面四：易經總覽
+    // ======================================================================
+    function initPalaceFilter() {
+      const sel = document.getElementById("palaceFilter");
+      const palaces = [...new Set(state.hexagrams.map(h => h.palace))];
+      sel.innerHTML = `<option value="">全部八宮</option>` +
+        palaces.map(p => `<option value="${p}">${p}宮</option>`).join("");
+    }
+
+    function renderOverview() {
+      const kw = document.getElementById("overviewSearch").value.trim().toLowerCase();
+      const palace = document.getElementById("palaceFilter").value;
+      const list = state.hexagrams.filter(h => {
+        if (palace && h.palace !== palace) return false;
+        if (!kw) return true;
+        return h.name.includes(kw) || padNum(h.number).includes(kw) || h.binary.includes(kw);
+      });
+
+      document.getElementById("overviewGrid").innerHTML = list.map(h => `
+        <div class="hex-tile" data-bin="${h.binary}">
+          ${renderHexagramSVG(h.binary, { width: 44, height: 38, strokeWidth: 4.5 })}
+          <div>
+            <div class="serif" style="font-weight:700;">${h.name}</div>
+            <div class="mono muted" style="font-size:0.75rem;">NO.${padNum(h.number)} · ${h.binary}</div>
+            <div class="muted" style="font-size:0.75rem;">${h.palace}宮 · 上${h.upperTrigram}下${h.lowerTrigram}</div>
+          </div>
+        </div>
+      `).join("");
+
+      document.querySelectorAll("#overviewGrid .hex-tile").forEach(tile => {
+        tile.addEventListener("click", () => {
+          state.workbenchBinary = tile.dataset.bin;
+          state.movingLines.clear();
+          renderMatrixSection();
+          switchPage("matrix");
+        });
+      });
+    }
+
+    document.getElementById("overviewSearch").addEventListener("input", renderOverview);
+    document.getElementById("palaceFilter").addEventListener("change", renderOverview);
+
+    // ======================================================================
+    // 頁面五：64 卦矩陣圖表 / 關係圖譜 / 單卦工作台
+    // ======================================================================
+    function renderMatrixTable() {
+      const table = document.getElementById("matrixTable");
+      let html = `<thead><tr><th>下卦 ＼ 上卦</th>`;
+      TRIGRAMS.forEach(up => {
+        html += `<th>${up.name}<br><span class="muted" style="font-size:0.72rem;">${up.nature}</span></th>`;
+      });
+      html += `</tr></thead><tbody>`;
+
+      TRIGRAMS.forEach(low => {
+        html += `<tr><th>${low.name}<br><span class="muted" style="font-size:0.72rem;">${low.nature}</span></th>`;
+        TRIGRAMS.forEach(up => {
+          const bin = low.key + up.key;
+          const h = state.hexByBinary[bin];
+          if (!h) { html += `<td>—</td>`; return; }
+          const active = bin === state.workbenchBinary ? "active" : "";
+          html += `<td class="matrix-cell ${active}" data-bin="${bin}">
+            ${renderHexagramSVG(bin, { width: 38, height: 32, strokeWidth: 4 })}
+            <div class="matrix-cell-name">${h.name.replace(/為.|之/, "")}</div>
+            <div class="matrix-cell-num">${padNum(h.number)}</div>
+          </td>`;
+        });
+        html += `</tr>`;
+      });
+
+      html += `</tbody>`;
+      table.innerHTML = html;
+      table.querySelectorAll(".matrix-cell").forEach(cell => {
+        cell.addEventListener("click", () => {
+          state.workbenchBinary = cell.dataset.bin;
+          state.movingLines.clear();
+          renderMatrixSection();
+        });
+      });
+    }
+
+    function renderRelationGraph() {
+      const bin = state.workbenchBinary;
+      const base = state.hexByBinary[bin];
+      if (!base) return;
+
+      document.querySelectorAll(".line-toggle").forEach(btn => {
+        btn.classList.toggle("active", state.movingLines.has(Number(btn.dataset.line)));
+      });
+
+      const changedBin = changedBinary(bin, state.movingLines);
+      const cuoBin = invertBinary(bin);
+      const zongBin = reverseBinary(bin);
+      const huBin = nuclearBinary(bin);
+
+      const nodes = [
+        { role: "本卦（目前選取）", cls: "center", bin, moving: state.movingLines },
+        { role: state.movingLines.size ? "之卦（變卦）→" : "之卦（請點選動爻）", cls: state.movingLines.size ? "changed" : "", bin: changedBin, moving: new Set() },
+        { role: "錯卦（陰陽相反）", cls: "", bin: cuoBin, moving: new Set() },
+        { role: "綜卦（上下顛倒）", cls: "", bin: zongBin, moving: new Set() },
+        { role: "互卦（二三四／三四五）", cls: "", bin: huBin, moving: new Set() }
+      ];
+
+      document.getElementById("relationGraph").innerHTML = nodes.map(n => {
+        const h = state.hexByBinary[n.bin] || base;
+        return `<div class="rel-node ${n.cls}" data-bin="${n.bin}">
+          <div class="rel-role ${n.cls === "changed" ? "cinnabar" : "jade"}">${n.role}</div>
+          ${renderHexagramSVG(n.bin, { width: 64, height: 54, strokeWidth: 5.5, moving: n.moving })}
+          <div class="serif" style="font-weight:700; margin-top:8px;">${h.name}</div>
+          <div class="mono muted" style="font-size:0.74rem;">NO.${padNum(h.number)} · ${n.bin}</div>
+        </div>`;
+      }).join("");
+
+      document.querySelectorAll("#relationGraph .rel-node").forEach(node => {
+        node.addEventListener("click", () => {
+          state.workbenchBinary = node.dataset.bin;
+          state.movingLines.clear();
+          renderMatrixSection();
+        });
+      });
+    }
+
+    function renderWorkbench() {
+      const h = state.hexByBinary[state.workbenchBinary];
+      if (!h) return;
+      document.getElementById("workbenchBinaryTag").textContent = `NO.${padNum(h.number)} · binary: ${h.binary}`;
+
+      const yaoNames = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
+      const yaosHtml = yaoNames.map((label, i) => {
+        const isMoving = state.movingLines.has(i);
+        const bit = h.binary[i];
+        const lineText = typeof h.lines[i] === "string"
+          ? h.lines[i]
+          : (h.lines[i]?.text || h.lines[i]?.ci || `（${bit === "1" ? "陽爻" : "陰爻"}）`);
+        return `<div class="yao-item ${isMoving ? "is-moving" : ""}">
+          <div class="mono" style="font-size:0.8rem;"><strong>${label}</strong>${isMoving ? '<br><span class="cinnabar">動爻</span>' : ""}</div>
+          <div class="serif">${lineText}</div>
+        </div>`;
+      }).join("");
+
+      const savedNote = (state.userData.notes && state.userData.notes[h.binary]) || "";
+
+      document.getElementById("workbenchContent").innerHTML = `
+        <div>
+          <div style="display:flex; align-items:center; gap:18px; margin-bottom:16px;">
+            ${renderHexagramSVG(h.binary, { width: 76, height: 68, strokeWidth: 6, moving: state.movingLines })}
+            <div>
+              <h3 class="serif" style="font-size:1.5rem;">${h.name}</h3>
+              <div class="muted" style="font-size:0.85rem;">${h.palace}宮 · 上${h.upperTrigram}下${h.lowerTrigram}</div>
+            </div>
+          </div>
+          <div class="text-block"><div class="text-label">卦辭</div><p class="serif">${h.guaCi}</p></div>
+          <div class="text-block"><div class="text-label">彖傳</div><p class="serif">${h.tuan}</p></div>
+          <div class="text-block"><div class="text-label">象傳</div><p class="serif">${h.xiang}</p></div>
+          <div class="text-block"><div class="text-label">白話譯註</div><p>${h.vernacular}</p></div>
+          <div class="text-block"><div class="text-label">六爻對照</div><div class="yaos-list">${yaosHtml}</div></div>
+        </div>
+
+        <div>
+          <div class="text-label" style="margin-bottom:8px;">個人研習筆記（${h.name}）</div>
+          <textarea id="workbenchNoteArea" class="note-area" placeholder="在此記錄您對此卦的體悟、占例或讀書心得，輸入後點擊儲存即刻同步至 Firebase…">${savedNote}</textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+            <span id="noteStatus" class="muted" style="font-size:0.8rem;">即時雲端同步</span>
+            <button id="saveNoteBtn" class="btn btn-primary btn-sm">立即儲存筆記</button>
+          </div>
+        </div>
+      `;
+
+      const area = document.getElementById("workbenchNoteArea");
+      const status = document.getElementById("noteStatus");
+      const saveCurrentNote = async () => {
+        status.textContent = "儲存中…";
+        const notes = { ...(state.userData.notes || {}), [h.binary]: area.value };
+        await saveUserData({ notes });
+        status.textContent = "已同步至雲端 ✓";
+      };
+
+      document.getElementById("saveNoteBtn").addEventListener("click", saveCurrentNote);
+    }
+
+    function renderMatrixSection() {
+      renderMatrixTable();
+      renderRelationGraph();
+      renderWorkbench();
+    }
+
+    document.querySelectorAll(".line-toggle").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.line);
+        if (state.movingLines.has(idx)) state.movingLines.delete(idx);
+        else state.movingLines.add(idx);
+        renderRelationGraph();
+        renderWorkbench();
+      });
+    });
+
+    document.getElementById("clearMovingBtn").addEventListener("click", () => {
+      state.movingLines.clear();
+      renderRelationGraph();
+      renderWorkbench();
+    });
+
+    function renderAllViews() {
+      renderStudy();
+      renderBadges();
+      renderOverview();
+      renderMatrixSection();
+    }
+  </script>
+</body>
+</html>
